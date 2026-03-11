@@ -1,0 +1,70 @@
+.login-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.image-logo {
+    object-fit: contain;
+    width: 320px;
+}
+
+/* CARD LOGIN */
+
+.container-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 5rem;
+}
+
+/* SIGN */
+.sign {
+    font-family: "League Spartan", sans-serif;
+    font-optical-sizing: auto;
+    font-weight: 900;
+    font-style: normal;
+    font-size: 40px;
+    margin-bottom: 2px;
+}
+
+.inital-sign {
+    font-family: "Libre Baskerville", serif;
+    font-optical-sizing: auto;
+    font-weight: 100;
+    font-style: italic;
+    font-size: 23px;
+    color: #FBB040;
+}
+
+.legend {
+    font-family: "Lexend Deca", sans-serif;
+    font-optical-sizing: auto;
+    font-weight: 100;
+    font-style: normal;
+}
+
+/* BOTON */
+
+.button-login {
+    margin-top: 1rem;
+    border: none;
+    background-color: #181818;
+    color: white;
+    font-weight: 600;
+    padding: 0.8rem 2rem;
+    border-radius: 0.6rem;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    transition: all 0.4s ease-in-out;
+}
+
+.button-login:hover {
+    background-color: #ffbe00;
+    color: #181818;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+}

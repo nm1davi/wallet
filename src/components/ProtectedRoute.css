@@ -1,0 +1,211 @@
+.protected-screen {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgb(24, 24, 24);
+    font-family: "Montserrat", system-ui, sans-serif;
+    color: white;
+}
+
+.protected-card {
+    width: min(460px, 92vw);
+    padding: 32px 28px;
+    border-radius: 22px;
+    text-align: center;
+
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(251, 176, 64, 0.22);
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(12px);
+}
+
+.loading-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.denied-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Spinner */
+.protected-spinner {
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    border: 3px solid rgba(255, 255, 255, 0.14);
+    border-top-color: #fbb040;
+    animation: protectedSpin 0.8s linear infinite;
+    margin-bottom: 18px;
+}
+
+@keyframes protectedSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Icono acceso denegado */
+.protected-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 14px;
+
+    font-size: 28px;
+    font-weight: 900;
+    color: #121212;
+
+    background: linear-gradient(90deg,
+            #fbb040 0%,
+            #cc9900 30%,
+            rgba(235, 209, 134, 1) 92%);
+
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.protected-badge {
+    padding: 8px 12px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.protected-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 0.2px;
+}
+
+.protected-text {
+    margin: 10px 0 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    opacity: 0.78;
+    max-width: 360px;
+}
+
+.protected-email-box {
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    border-radius: 16px;
+    text-align: left;
+
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-sizing: border-box;
+}
+
+.protected-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    opacity: 0.68;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.protected-email {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.94);
+    word-break: break-word;
+}
+
+.protected-actions {
+    width: 100%;
+    margin-top: 18px;
+    display: flex;
+    justify-content: center;
+}
+
+.protected-btn {
+    border: none;
+    cursor: pointer;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-weight: 900;
+    font-size: 13px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.protected-btn.secondary {
+    color: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.protected-btn.secondary:hover {
+    transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 768px) {
+    .protected-screen {
+        min-height: 100dvh;
+        padding: 12px;
+        box-sizing: border-box;
+    }
+
+    .protected-card {
+        width: 100%;
+        padding: 24px 16px;
+        box-sizing: border-box;
+    }
+
+    .protected-title {
+        font-size: 24px;
+    }
+
+    .protected-text {
+        font-size: 13px;
+        max-width: 100%;
+    }
+
+    .protected-badge {
+        font-size: 10px;
+        padding: 7px 10px;
+    }
+
+    .protected-icon {
+        width: 52px;
+        height: 52px;
+        font-size: 24px;
+    }
+
+    .protected-email-box {
+        padding: 12px;
+    }
+
+    .protected-email {
+        font-size: 13px;
+    }
+
+    .protected-actions {
+        justify-content: stretch;
+    }
+
+    .protected-btn {
+        width: 100%;
+        text-align: center;
+    }
+}
