@@ -1,16 +1,73 @@
-# React + Vite
+# FM Wallet 💰
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+![FM Wallet](screenshots/dashboard.png)
 
-Currently, two official plugins are available:
+FM Wallet es una aplicación web para gestionar **ingresos y gastos personales** de forma simple y visual.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Permite registrar movimientos, visualizar estadísticas y llevar un control claro de las finanzas personales desde un dashboard intuitivo.
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 🚀 Demo
 
-## Expanding the ESLint configuration
+La aplicación está desplegada y disponible online:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+https://TU-APP.vercel.app
+
+---
+
+## 📸 Capturas
+
+### Dashboard
+Visualización del saldo, ingresos, gastos y gráficos.
+
+### Movimientos
+Listado de todos los ingresos y gastos registrados.
+
+### Nuevo Movimiento
+Formulario para agregar ingresos o gastos rápidamente.
+
+### Ajustes
+Configuración de cuenta y seguridad.
+
+---
+
+## ⚙️ Tecnologías utilizadas
+
+- React
+- Vite
+- Firebase (Authentication + Firestore)
+- Chart.js
+- Vercel (deployment)
+
+---
+
+## 🧠 Funcionalidades
+
+- Registro de **ingresos y gastos**
+- **Dashboard con gráficos** y estadísticas
+- Historial de movimientos
+- Autenticación con Google
+- Interfaz moderna y responsive
+
+---
+
+## 📦 Instalación local
+
+Clonar el repositorio:
+
+```bash
+git clone https://github.com/tuusuario/fm-wallet.git
+cd fm-wallet
+npm install
+npm run dev
+
+## 📦 Variables de entorno
+
+Para ejecutar el proyecto es necesario configurar Firebase. .env:
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
