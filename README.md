@@ -1,6 +1,6 @@
 # FM Wallet 💰
 
-![FM Wallet](screenshots/dashboard.png)
+![FM Wallet](screenshots/Dashboard.png)
 
 FM Wallet es una aplicación web para gestionar **ingresos y gastos personales** de forma simple y visual.
 
