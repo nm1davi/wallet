@@ -76,7 +76,7 @@ cd wallet
 npm install
 ```
 
-Creá un archivo `.env` en la raíz con las credenciales de tu proyecto de Firebase:
+Copiá `.env.example` como `.env` y completalo con las credenciales de tu proyecto de Firebase (el archivo `.env` está ignorado por Git):
 
 ```env
 VITE_FIREBASE_API_KEY=
