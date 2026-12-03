@@ -1,11 +1,10 @@
 import { createBrowserRouter } from "react-router-dom";
 import Layout from "../components/Layout.jsx";
-import Dashboard from "../pages/Dashboard.jsx";
-import Movements from "../pages/Movements.jsx";
-import NewMovement from "../pages/NewMovement.jsx";
-import Settings from "../pages/Settings.jsx";
-import Login from "../pages/Login.jsx";
 import ProtectedRoute from "../components/ProtectedRoute.jsx";
+import Login from "../pages/Login.jsx";
+
+// Cada página se carga bajo demanda: el primer pantallazo pesa menos.
+const page = (loader) => async () => ({ Component: (await loader()).default });
 
 export const router = createBrowserRouter([
     { path: "/login", element: <Login /> },
@@ -15,10 +14,12 @@ export const router = createBrowserRouter([
             {
                 element: <Layout />,
                 children: [
-                    { path: "/", element: <Dashboard /> },
-                    { path: "/movimientos", element: <Movements /> },
-                    { path: "/nuevo", element: <NewMovement /> },
-                    { path: "/ajustes", element: <Settings /> },
+                    { path: "/", lazy: page(() => import("../pages/Dashboard.jsx")) },
+                    { path: "/movimientos", lazy: page(() => import("../pages/Movements.jsx")) },
+                    { path: "/nuevo", lazy: page(() => import("../pages/NewMovement.jsx")) },
+                    { path: "/planificar", lazy: page(() => import("../pages/Plan.jsx")) },
+                    { path: "/analisis", lazy: page(() => import("../pages/Analysis.jsx")) },
+                    { path: "/ajustes", lazy: page(() => import("../pages/Settings.jsx")) },
                 ],
             },
         ],

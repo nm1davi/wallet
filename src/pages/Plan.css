@@ -1,0 +1,224 @@
+.plan {
+    display: grid;
+    gap: 20px;
+}
+
+.panel {
+    display: grid;
+    gap: 16px;
+}
+
+.panel-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+}
+
+.panel-text {
+    max-width: 46ch;
+    color: var(--text-2);
+}
+
+.stack {
+    display: grid;
+    gap: 10px;
+}
+
+.btn-sm {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+}
+
+/* ---------- Presupuestos ---------- */
+.budget-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.budget {
+    display: grid;
+    gap: 10px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+}
+
+.budget:first-child {
+    border-top: 0;
+    padding-top: 4px;
+}
+
+.budget:last-child {
+    padding-bottom: 4px;
+}
+
+.budget-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.budget-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: var(--surface-3);
+    color: var(--text-2);
+}
+
+.budget-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.budget-name {
+    font-weight: 600;
+}
+
+.budget-meta {
+    font-size: 13px;
+    color: var(--text-3);
+}
+
+.budget-meta .num {
+    color: var(--text-2);
+}
+
+.budget-status {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.budget-status.ok {
+    color: var(--income);
+}
+
+.budget-status.warn {
+    color: var(--violet-soft);
+}
+
+.budget-status.over {
+    color: var(--expense);
+}
+
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.inline-form .input {
+    flex: 1 1 220px;
+}
+
+/* ---------- Metas ---------- */
+.goal-grid {
+    display: grid;
+    gap: 16px;
+}
+
+.goal {
+    display: grid;
+    gap: 14px;
+    padding: 22px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line);
+    background:
+        radial-gradient(320px 160px at 100% 0%, rgba(139, 92, 246, 0.16), transparent 70%),
+        linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+
+.goal.done {
+    background:
+        radial-gradient(320px 160px at 100% 0%, rgba(52, 211, 153, 0.18), transparent 70%),
+        linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+
+.goal-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.goal-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: rgba(139, 92, 246, 0.18);
+    color: var(--violet-soft);
+}
+
+.goal.done .goal-icon {
+    background: var(--income-bg);
+    color: var(--income);
+}
+
+.goal-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.goal-name {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.goal-meta {
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+.goal-del {
+    opacity: 0.7;
+}
+
+.goal-amount {
+    font-size: 26px;
+    font-weight: 600;
+}
+
+.goal-amount span {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-3);
+}
+
+.goal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.goal-pct {
+    font-weight: 600;
+    color: var(--text-2);
+}
+
+.dialog-form {
+    display: grid;
+    gap: 16px;
+}
+
+@media (min-width: 700px) {
+    .goal-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1100px) {
+    .goal-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

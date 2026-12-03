@@ -1,40 +1,31 @@
+import { toDate } from "../lib/format.js";
+
 export function addMonths(date, delta) {
-    const d = new Date(date);
-    d.setDate(1); // evita bugs al pasar de meses con distinto largo
-    d.setMonth(d.getMonth() + delta);
-    return d;
+    // Fijamos el día 1 para evitar saltos al pasar entre meses de distinto largo.
+    return new Date(date.getFullYear(), date.getMonth() + delta, 1);
 }
 
 export function formatMonth(date = new Date()) {
-    const month = date.toLocaleString("es-AR",{
-        month: "long"
-    })
-    return month.charAt(0).toLocaleUpperCase() + month.slice(1);
+    const month = date.toLocaleString("es-AR", { month: "long" });
+    return month.charAt(0).toLocaleUpperCase("es-AR") + month.slice(1);
 }
 
-function toDate(value) {
-    // Firestore Timestamp -> Date
-    if (value?.toDate) return value.toDate();
-    if (value instanceof Date) return value;
-    return null;
+export function isSameMonth(a, b) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 }
 
 export function getMonthRange(date = new Date()) {
-    const start = new Date(date.getFullYear(), date.getMonth(), 1);
-    const end = new Date(date.getFullYear(), date.getMonth() + 1, 1); // exclusivo
-    return { start, end };
-}
-
-export function isInRange(d, start, end) {
-    return d >= start && d < end;
+    return {
+        start: new Date(date.getFullYear(), date.getMonth(), 1),
+        end: new Date(date.getFullYear(), date.getMonth() + 1, 1), // exclusivo
+    };
 }
 
 export function filterMovementsByMonth(movements, date = new Date()) {
     const { start, end } = getMonthRange(date);
     return movements.filter((m) => {
         const d = toDate(m.date);
-        if (!d) return false;
-        return isInRange(d, start, end);
+        return d && d >= start && d < end;
     });
 }
 
@@ -48,11 +39,7 @@ export function computeTotals(movements) {
         else if (m.type === "expense") expense += amt;
     }
 
-    return {
-        income,
-        expense,
-        balance: income - expense,
-    };
+    return { income, expense, balance: income - expense };
 }
 
 export function groupExpensesByCategory(movements) {
@@ -61,43 +48,47 @@ export function groupExpensesByCategory(movements) {
     for (const m of movements) {
         if (m.type !== "expense") continue;
         const key = (m.category || "Sin categoría").trim();
-        const amt = Number(m.amount) || 0;
-        map.set(key, (map.get(key) || 0) + amt);
+        map.set(key, (map.get(key) || 0) + (Number(m.amount) || 0));
     }
 
-    // para ECharts: [{name, value}]
-    return Array.from(map.entries())
-        .map(([name, value]) => ({ name, value }))
-        .sort((a, b) => b.value - a.value);
+    return Array.from(map, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
 }
 
 export function buildDailyBalanceSeries(movements, monthDate = new Date()) {
-    const { start, end } = getMonthRange(monthDate);
-
-    // días del mes
+    const { start } = getMonthRange(monthDate);
     const daysInMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
-    const labels = Array.from({ length: daysInMonth }, (_, i) => `${i + 1}`);
-
-    // neto por día: ingresos - gastos
     const dailyNet = new Array(daysInMonth).fill(0);
+
+    for (const m of filterMovementsByMonth(movements, monthDate)) {
+        const amt = Number(m.amount) || 0;
+        const sign = m.type === "income" ? 1 : m.type === "expense" ? -1 : 0;
+        dailyNet[toDate(m.date).getDate() - 1] += sign * amt;
+    }
+
+    let running = 0;
+    return {
+        labels: dailyNet.map((_, i) => `${i + 1}`),
+        balanceSeries: dailyNet.map((net) => (running += net)),
+    };
+}
+
+/** Ingresos y gastos de cada mes (0–11) de un año. */
+export function monthlyTotalsForYear(movements, year) {
+    const income = new Array(12).fill(0);
+    const expense = new Array(12).fill(0);
 
     for (const m of movements) {
         const d = toDate(m.date);
-        if (!d || !isInRange(d, start, end)) continue;
-
-        const dayIndex = d.getDate() - 1;
+        if (!d || d.getFullYear() !== year) continue;
         const amt = Number(m.amount) || 0;
-        if (m.type === "income") dailyNet[dayIndex] += amt;
-        if (m.type === "expense") dailyNet[dayIndex] -= amt;
+        if (m.type === "income") income[d.getMonth()] += amt;
+        else if (m.type === "expense") expense[d.getMonth()] += amt;
     }
 
-    // saldo acumulado
-    const balanceSeries = [];
-    let running = 0;
-    for (let i = 0; i < dailyNet.length; i++) {
-        running += dailyNet[i];
-        balanceSeries.push(running);
-    }
+    return { income, expense };
+}
 
-    return { labels, balanceSeries };
+/** Gasto del mes por categoría como { [categoría]: total }. */
+export function expenseMapByCategory(movements) {
+    return Object.fromEntries(groupExpensesByCategory(movements).map((c) => [c.name, c.value]));
 }

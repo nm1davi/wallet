@@ -1,0 +1,199 @@
+.ana {
+    display: grid;
+    gap: 20px;
+}
+
+.card-head.wrap {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.sub-title {
+    margin: 26px 0 6px;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-2);
+}
+
+/* ---------- Comparativa ---------- */
+.cmp-grid {
+    display: grid;
+    gap: 10px;
+}
+
+.cmp {
+    display: grid;
+    gap: 3px;
+    padding: 16px 18px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.cmp-label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+.cmp-value {
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.cmp-prev {
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.delta.good {
+    color: var(--income);
+}
+
+.delta.bad {
+    color: var(--expense);
+}
+
+.delta.flat {
+    color: var(--text-3);
+}
+
+.delta-pct {
+    font-weight: 500;
+    opacity: 0.85;
+}
+
+/* ---------- Categorías ---------- */
+.diff-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.diff {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+
+.diff:first-child {
+    border-top: 0;
+}
+
+.diff-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--surface-3);
+    color: var(--text-2);
+}
+
+.diff-main {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.diff-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.diff-name {
+    font-weight: 600;
+}
+
+.diff-cur {
+    font-size: 14px;
+    color: var(--text-2);
+}
+
+.diff-bars {
+    display: grid;
+    gap: 3px;
+}
+
+.diff-bar {
+    display: block;
+    height: 6px;
+    min-width: 2px;
+    border-radius: var(--r-pill);
+    transition: width 0.5s var(--ease);
+}
+
+.diff-bar.now,
+.dot.now {
+    background: var(--crimson);
+}
+
+.diff-bar.before,
+.dot.before {
+    background: var(--text-3);
+    opacity: 0.55;
+}
+
+.diff-delta {
+    min-width: 92px;
+    text-align: right;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-3);
+}
+
+.legend-inline {
+    display: flex;
+    gap: 18px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+.dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 50%;
+}
+
+.note {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--text-3);
+}
+
+/* ---------- Año ---------- */
+.year-stats {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.year-val {
+    display: block;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+@media (min-width: 700px) {
+    .cmp-grid,
+    .year-stats {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

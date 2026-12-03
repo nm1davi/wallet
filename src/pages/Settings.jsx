@@ -1,113 +1,86 @@
 import { useAuth } from "../context/AuthContext.jsx";
+import Icon from "../components/Icon.jsx";
 import "./Settings.css";
+
+const TIPS = [
+    "Usá una contraseña única y guardala en un gestor.",
+    "Cerrá sesión si compartís la computadora.",
+    "Revisá tus movimientos una vez al mes para detectar gastos raros.",
+];
+
+const SOON = [
+    { icon: "sparkles", title: "Categorías personalizadas", desc: "Creá tus propios rubros y organizá mejor." },
+    { icon: "settings", title: "Preferencias del inicio", desc: "Elegí qué datos y gráficos ver primero." },
+    { icon: "pencil", title: "Editar movimientos", desc: "Corregí un monto, una fecha o una nota sin borrar y volver a cargar." },
+];
 
 export default function Settings() {
     const { user, logout } = useAuth();
-
-    const handleLogout = async () => {
-        await logout();
-    };
+    const initial = (user?.email || "?").charAt(0).toUpperCase();
 
     return (
-        <div className="settings-page">
-            <header className="settings-header">
+        <div className="set">
+            <header className="page-head">
                 <div>
-                    <h2 className="settings-title">Ajustes</h2>
-                    <p className="settings-subtitle">Cuenta, seguridad y preferencias.</p>
+                    <p className="page-kicker">Cuenta, seguridad y novedades</p>
+                    <h1 className="page-title">Ajustes</h1>
                 </div>
             </header>
 
-            <section className="settings-grid">
-                {/* Card cuenta */}
-                <div className="settings-card">
+            <section className="set-grid">
+                <div className="card">
                     <div className="card-head">
-                        <div>
-                            <div className="card-title">Cuenta</div>
-                            <div className="card-sub">Información de sesión</div>
-                        </div>
-                        <span className="tag tag-ok">Activa</span>
+                        <h2 className="card-title">Cuenta</h2>
+                        <span className="badge">Sesión activa</span>
                     </div>
 
-                    <div className="info-list">
-                        <div className="info-row">
-                            <div className="info-label">Email</div>
-                            <div className="info-value">{user?.email || "-"}</div>
+                    <div className="who">
+                        <span className="avatar" aria-hidden="true">
+                            {initial}
+                        </span>
+                        <div className="who-text">
+                            <span className="who-label">Correo</span>
+                            <span className="who-email">{user?.email || "-"}</span>
                         </div>
                     </div>
 
-                    <div className="card-actions">
-                        <button className="btn-danger" onClick={handleLogout}>
-                            Cerrar sesión
-                        </button>
-                    </div>
+                    <button type="button" className="btn btn-danger" onClick={logout}>
+                        <Icon name="logout" size={18} />
+                        Cerrar sesión
+                    </button>
                 </div>
 
-                {/* Card seguridad */}
-                <div className="settings-card accent">
+                <div className="card">
                     <div className="card-head">
-                        <div>
-                            <div className="card-title">Seguridad</div>
-                            <div className="card-sub">Recomendaciones para tu cuenta</div>
-                        </div>
-                        <span className="tag tag-info">Tips</span>
+                        <h2 className="card-title">Seguridad</h2>
                     </div>
-
-                    <div className="tips">
-                        <div className="tip">
-                            <div className="tip-dot" />
-                            <div className="tip-text">
-                                Usá una contraseña única y guardala en un gestor.
-                            </div>
-                        </div>
-                        <div className="tip">
-                            <div className="tip-dot" />
-                            <div className="tip-text">
-                                Cerrá sesión si compartís la computadora.
-                            </div>
-                        </div>
-                        <div className="tip">
-                            <div className="tip-dot" />
-                            <div className="tip-text">
-                                Revisá movimientos mensualmente para detectar gastos raros.
-                            </div>
-                        </div>
-                    </div>
+                    <ul className="tips">
+                        {TIPS.map((t) => (
+                            <li key={t}>
+                                <Icon name="shield" size={18} />
+                                {t}
+                            </li>
+                        ))}
+                    </ul>
                 </div>
 
-                {/* Próximamente */}
-                <div className="settings-card wide">
+                <div className="card set-wide">
                     <div className="card-head">
-                        <div>
-                            <div className="card-title">Próximamente</div>
-                            <div className="card-sub">Funciones que se vienen</div>
-                        </div>
-                        <span className="tag tag-soon">En camino</span>
+                        <h2 className="card-title">Próximamente</h2>
+                        <span className="card-sub">Lo que se viene</span>
                     </div>
-
-                    <div className="soon-list">
-                        <div className="soon-item">
-                            <span className="soon-icon">★</span>
-                            <div>
-                                <div className="soon-title">Categorías personalizadas</div>
-                                <div className="soon-desc">Creá tus rubros y organizá mejor.</div>
+                    <div className="soon">
+                        {SOON.map((s) => (
+                            <div key={s.title} className="soon-item">
+                                <span className="soon-icon">
+                                    <Icon name={s.icon} size={20} />
+                                </span>
+                                <div>
+                                    <div className="soon-title">{s.title}</div>
+                                    <div className="soon-desc">{s.desc}</div>
+                                </div>
                             </div>
-                        </div>
-
-                        <div className="soon-item">
-                            <span className="soon-icon">⚙</span>
-                            <div>
-                                <div className="soon-title">Preferencias del dashboard</div>
-                                <div className="soon-desc">Elegí qué KPIs y gráficos ver primero.</div>
-                            </div>
-                        </div>
-
-                        <div className="soon-item">
-                            <span className="soon-icon">⤓</span>
-                            <div>
-                                <div className="soon-title">Exportar movimientos</div>
-                                <div className="soon-desc">Descarga CSV/PDF para guardar o compartir.</div>
-                            </div>
-                        </div>
+                        ))}
                     </div>
                 </div>
             </section>

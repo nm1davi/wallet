@@ -1,219 +1,219 @@
-import { useEffect, useMemo, useState, useRef } from "react";
-import { listMovements, deleteMovement } from "../firebase/movements.js";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import useMovements from "../hooks/useMovements.js";
+import Icon from "../components/Icon.jsx";
+import MonthSwitch from "../components/MonthSwitch.jsx";
+import MovementRow from "../components/MovementRow.jsx";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
+import Dialog from "../components/Dialog.jsx";
+import { movementsToCsv, downloadFile, openPrintReport } from "../lib/export.js";
+import { useToast } from "../components/Toast.jsx";
+import { dayKey, formatARS, formatDayHeading } from "../lib/format.js";
+import { filterMovementsByMonth, computeTotals, formatMonth } from "../utils/stats.js";
 import "./Movements.css";
 
-function formatARS(value) {
-    try {
-        return new Intl.NumberFormat("es-AR", {
-            style: "currency",
-            currency: "ARS",
-            maximumFractionDigits: 0,
-        }).format(value);
-    } catch {
-        return `$ ${value}`;
-    }
-}
-
-function formatDate(dateValue) {
-    const d = dateValue?.toDate ? dateValue.toDate() : dateValue;
-    if (!(d instanceof Date)) return "";
-    return d.toLocaleDateString("es-AR");
-}
-
-function formatMonthLabel(monthValue) {
-    if (!monthValue) return "";
-
-    const [year, month] = monthValue.split("-");
-    const monthIndex = Number(month) - 1;
-
-    const months = [
-        "Enero",
-        "Febrero",
-        "Marzo",
-        "Abril",
-        "Mayo",
-        "Junio",
-        "Julio",
-        "Agosto",
-        "Septiembre",
-        "Octubre",
-        "Noviembre",
-        "Diciembre",
-    ];
-
-    return `${months[monthIndex].toUpperCase().slice(0, 3)} ${year}`;
-}
-
-function getCurrentMonthValue() {
-    const d = new Date();
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    return `${yyyy}-${mm}`;
-}
-
-function isMovementInMonth(dateValue, monthValue) {
-    const d = dateValue?.toDate ? dateValue.toDate() : dateValue;
-    if (!(d instanceof Date) || !monthValue) return false;
-
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    return `${yyyy}-${mm}` === monthValue;
-}
+const FILTERS = [
+    { id: "all", label: "Todos" },
+    { id: "income", label: "Ingresos" },
+    { id: "expense", label: "Gastos" },
+];
 
 export default function Movements() {
-    const { user } = useAuth();
+    const { items, loading, error, reload, remove } = useMovements();
+    const toast = useToast();
 
-    const monthInputRef = useRef(null);
-    const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthValue());
-    const [items, setItems] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+    const [month, setMonth] = useState(() => new Date());
+    const [filter, setFilter] = useState("all");
+    const [search, setSearch] = useState("");
+    const [pending, setPending] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const [exporting, setExporting] = useState(false);
 
-    const load = async () => {
-        if (!user?.uid) return;
-        setError("");
-        setLoading(true);
+    const monthItems = useMemo(() => filterMovementsByMonth(items, month), [items, month]);
+    const totals = useMemo(() => computeTotals(monthItems), [monthItems]);
+
+    const visible = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return monthItems.filter((m) => {
+            if (filter !== "all" && m.type !== filter) return false;
+            if (!q) return true;
+            return `${m.category ?? ""} ${m.note ?? ""}`.toLowerCase().includes(q);
+        });
+    }, [monthItems, filter, search]);
+
+    // Agrupado por día, con el neto de cada jornada.
+    const groups = useMemo(() => {
+        const map = new Map();
+        for (const m of visible) {
+            const key = dayKey(m.date);
+            if (!map.has(key)) map.set(key, { key, date: m.date, rows: [] });
+            map.get(key).rows.push(m);
+        }
+        return [...map.values()].map((g) => ({ ...g, net: computeTotals(g.rows).balance }));
+    }, [visible]);
+
+    const confirmDelete = async () => {
+        setDeleting(true);
         try {
-            const data = await listMovements(user.uid);
-            setItems(data);
+            await remove(pending.id);
+            toast.success("Movimiento eliminado");
         } catch (e) {
             console.error(e);
-            setError("No se pudieron cargar los movimientos.");
+            toast.error("No se pudo eliminar. Probá de nuevo.");
         } finally {
-            setLoading(false);
+            setDeleting(false);
+            setPending(null);
         }
     };
 
-    useEffect(() => {
-        load();
-    }, [user?.uid]);
+    const exportLabel = `${formatMonth(month)} ${month.getFullYear()}`;
+    const fileStem = `fm-wallet-${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
 
-    const filteredItems = useMemo(() => {
-        return items.filter((m) => isMovementInMonth(m.date, selectedMonth));
-    }, [items, selectedMonth]);
+    const exportCsv = () => {
+        downloadFile(`${fileStem}.csv`, movementsToCsv(monthItems), "text/csv;charset=utf-8");
+        toast.success("CSV descargado");
+        setExporting(false);
+    };
 
-    const totals = useMemo(() => {
-        let income = 0;
-        let expense = 0;
-
-        for (const m of filteredItems) {
-            const amt = Number(m.amount || 0);
-            if (m.type === "income") income += amt;
-            else expense += amt;
-        }
-
-        return { income, expense, balance: income - expense };
-    }, [filteredItems]);
-
-    const handleDelete = async (id) => {
-        if (!user?.uid) return;
-        const ok = confirm("¿Eliminar este movimiento?");
-        if (!ok) return;
-
-        try {
-            await deleteMovement(user.uid, id);
-            setItems((prev) => prev.filter((x) => x.id !== id));
-        } catch (e) {
-            console.error(e);
-            alert("No se pudo eliminar.");
-        }
+    const exportPdf = () => {
+        const ok = openPrintReport({ title: `Movimientos de ${exportLabel}`, movements: monthItems });
+        if (!ok) toast.error("El navegador bloqueó la ventana. Permití las ventanas emergentes.");
+        setExporting(false);
     };
 
     return (
-        <div className="mov-page">
-            <header className="mov-header">
-                <div className="mov-title">
-                    <h2 className="mov-h2">Movimientos</h2>
-                    <span className="mov-chip">{filteredItems.length} registros</span>
+        <div className="mov">
+            <header className="page-head">
+                <div>
+                    <p className="page-kicker">{monthItems.length} registros este mes</p>
+                    <h1 className="page-title">Movimientos</h1>
                 </div>
-
-                <div className="mov-actions">
-                    <>
-                        <button
-                            className="btn-month"
-                            onClick={() => monthInputRef.current?.showPicker()}
-                        >
-                            📅 {formatMonthLabel(selectedMonth)}
-                        </button>
-
-                        <input
-                            ref={monthInputRef}
-                            type="month"
-                            value={selectedMonth}
-                            onChange={(e) => setSelectedMonth(e.target.value)}
-                            style={{ display: "none" }}
-                        />
-                    </>
-
-                    <button className="btn-ghost" onClick={load} disabled={loading}>
-                        {loading ? "Cargando..." : "Recargar"}
+                <div className="head-actions">
+                    <MonthSwitch value={month} onChange={setMonth} />
+                    <button type="button" className="btn" onClick={() => setExporting(true)} disabled={monthItems.length === 0}>
+                        <Icon name="download" size={18} />
+                        Exportar
                     </button>
                 </div>
             </header>
 
-            <section className="mov-summary">
-                <div className="sum-card">
+            <section className="mov-summary" aria-label="Resumen del mes">
+                <div className="sum">
                     <span className="sum-label">Ingresos</span>
-                    <span className="sum-value income">+{formatARS(totals.income)}</span>
+                    <span className="sum-value num pos">+{formatARS(totals.income)}</span>
                 </div>
-                <div className="sum-card">
+                <div className="sum">
                     <span className="sum-label">Gastos</span>
-                    <span className="sum-value expense">-{formatARS(totals.expense)}</span>
+                    <span className="sum-value num neg">−{formatARS(totals.expense)}</span>
                 </div>
-                <div className="sum-card">
+                <div className="sum">
                     <span className="sum-label">Balance</span>
-                    <span className="sum-value">{formatARS(totals.balance)}</span>
+                    <span className="sum-value num">{formatARS(totals.balance)}</span>
                 </div>
             </section>
 
-            {error && <div className="mov-error">{error}</div>}
+            <div className="toolbar">
+                <label className="search">
+                    <Icon name="search" size={18} />
+                    <span className="sr-only">Buscar movimientos</span>
+                    <input
+                        type="search"
+                        placeholder="Buscar por categoría o nota"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                </label>
 
-            <div className="mov-card">
+                <div className="segment" role="group" aria-label="Filtrar por tipo">
+                    {FILTERS.map((f) => (
+                        <button
+                            key={f.id}
+                            type="button"
+                            className={filter === f.id ? "on" : ""}
+                            aria-pressed={filter === f.id}
+                            onClick={() => setFilter(f.id)}
+                        >
+                            {f.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {error && (
+                <div className="page-error">
+                    {error}{" "}
+                    <button type="button" className="link-btn" onClick={reload}>
+                        Reintentar
+                    </button>
+                </div>
+            )}
+
+            <section className="card mov-list">
                 {loading ? (
-                    <div className="mov-empty">
-                        <div className="empty-title">Cargando movimientos…</div>
-                        <div className="empty-sub">Un segundo y te los traigo.</div>
+                    <div className="mov-skeletons">
+                        {[0, 1, 2, 3].map((i) => (
+                            <div key={i} className="skeleton" style={{ height: 58 }} />
+                        ))}
                     </div>
-                ) : filteredItems.length === 0 ? (
-                    <div className="mov-empty">
-                        <div className="empty-title">Todavía no tenés movimientos</div>
-                        <div className="empty-sub">Cuando cargues uno, lo vas a ver acá.</div>
+                ) : groups.length === 0 ? (
+                    <div className="empty">
+                        <strong>{monthItems.length === 0 ? "Todavía no hay movimientos" : "Nada coincide con tu búsqueda"}</strong>
+                        <span>
+                            {monthItems.length === 0
+                                ? "Cuando cargues uno, lo vas a ver acá."
+                                : "Probá con otra palabra o cambiá el filtro."}
+                        </span>
+                        {monthItems.length === 0 && (
+                            <Link to="/nuevo" className="btn btn-primary" style={{ marginTop: 10 }}>
+                                Cargar movimiento
+                            </Link>
+                        )}
                     </div>
                 ) : (
-                    <div className="mov-list">
-                        {filteredItems.map((m) => {
-                            const isExpense = m.type === "expense";
-                            return (
-                                <article key={m.id} className="mov-item">
-                                    <div className={`mov-dot ${isExpense ? "dot-expense" : "dot-income"}`} />
-
-                                    <div className="mov-main">
-                                        <div className="mov-line1">
-                                            <span className="mov-cat">{m.category || "Sin categoría"}</span>
-                                            <span className="mov-date">{formatDate(m.date)}</span>
-                                        </div>
-                                        {m.note ? <div className="mov-note">{m.note}</div> : null}
-                                    </div>
-
-                                    <div className={`mov-amount ${isExpense ? "amount-expense" : "amount-income"}`}>
-                                        {isExpense ? "-" : "+"}
-                                        {formatARS(m.amount || 0)}
-                                    </div>
-
-                                    <button
-                                        className="btn-delete"
-                                        onClick={() => handleDelete(m.id)}
-                                        title="Eliminar movimiento"
-                                    >
-                                        ✕
-                                    </button>
-                                </article>
-                            );
-                        })}
-                    </div>
+                    groups.map((g) => (
+                        <div key={g.key} className="day">
+                            <div className="day-head">
+                                <h2 className="day-title">{formatDayHeading(g.date)}</h2>
+                                <span className={`day-net num ${g.net >= 0 ? "pos" : "neg"}`}>
+                                    {g.net >= 0 ? "+" : "−"}
+                                    {formatARS(Math.abs(g.net))}
+                                </span>
+                            </div>
+                            {g.rows.map((m) => (
+                                <MovementRow key={m.id} movement={m} showDate={false} onDelete={setPending} />
+                            ))}
+                        </div>
+                    ))
                 )}
-            </div>
+            </section>
+
+            <Dialog open={exporting} title={`Exportar ${exportLabel}`} onClose={() => setExporting(false)}>
+                <p className="confirm-text">
+                    {monthItems.length} movimientos del mes. El PDF se abre como informe: elegí "Guardar como PDF" al imprimir.
+                </p>
+                <div className="export-options">
+                    <button type="button" className="btn" onClick={exportCsv}>
+                        <Icon name="download" size={18} /> Descargar CSV
+                    </button>
+                    <button type="button" className="btn btn-primary" onClick={exportPdf}>
+                        <Icon name="receipt" size={18} /> Crear PDF
+                    </button>
+                </div>
+            </Dialog>
+
+            <ConfirmDialog
+                open={!!pending}
+                title="¿Eliminar este movimiento?"
+                message={
+                    pending
+                        ? `${pending.category || "Sin categoría"} por ${formatARS(pending.amount)}. Esta acción no se puede deshacer.`
+                        : ""
+                }
+                confirmLabel="Eliminar"
+                busy={deleting}
+                onConfirm={confirmDelete}
+                onCancel={() => !deleting && setPending(null)}
+            />
         </div>
     );
 }

@@ -1,445 +1,255 @@
-import { useEffect, useMemo, useState } from "react";
-import ReactECharts from "echarts-for-react";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
-import { listMovements } from "../firebase/movements.js";
+import useMovements from "../hooks/useMovements.js";
+import Icon from "../components/Icon.jsx";
+import MonthSwitch from "../components/MonthSwitch.jsx";
+import MovementRow from "../components/MovementRow.jsx";
+import PlanSummary from "../components/PlanSummary.jsx";
+import { CHART_COLORS } from "../lib/categories.js";
+import { formatARS, splitAmount } from "../lib/format.js";
 import {
     filterMovementsByMonth,
     computeTotals,
     groupExpensesByCategory,
     buildDailyBalanceSeries,
-    addMonths,
-    formatMonth
+    formatMonth,
 } from "../utils/stats.js";
-import { Link } from "react-router-dom";
 import "./Dashboard.css";
 
+// ECharts es lo más pesado de la app: se descarga recién cuando el Inicio lo necesita.
+const BalanceChart = lazy(() => import("../components/Charts.jsx").then((m) => ({ default: m.BalanceChart })));
+const DonutChart = lazy(() => import("../components/Charts.jsx").then((m) => ({ default: m.DonutChart })));
 
-function formatARS(value) {
-    try {
-        return new Intl.NumberFormat("es-AR", {
-            style: "currency",
-            currency: "ARS",
-            maximumFractionDigits: 0,
-        }).format(value);
-    } catch {
-        return `$ ${value}`;
-    }
+const HIDE_KEY = "fm-hide-amounts";
+
+function greetingName(user) {
+    const raw = user?.displayName || user?.email?.split("@")[0] || "";
+    return raw.split(/[\s._-]/)[0].replace(/^./, (c) => c.toUpperCase());
 }
 
-function formatDate(dateValue) {
-    const d = dateValue?.toDate ? dateValue.toDate() : dateValue;
-    if (!(d instanceof Date)) return "";
-    return d.toLocaleDateString("es-AR");
-}
-
-function KpiCard({ title, value, sub, variant = "balance" }) {
-    return (
-        <div className="kpi-card">
-            <div className="kpi-top">
-                <div className="kpi-title">{title}</div>
-                <div className={`kpi-dot ${variant}`} />
-            </div>
-            <div className={`kpi-value ${variant}`}>{value}</div>
-            {sub ? <div className="kpi-sub">{sub}</div> : null}
-        </div>
-    );
+function ChartFallback({ height }) {
+    return <div className="skeleton" style={{ height }} />;
 }
 
 export default function Dashboard() {
     const { user } = useAuth();
-    const [all, setAll] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const { items, loading, error, reload } = useMovements();
+    const [month, setMonth] = useState(() => new Date());
+    const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === "1");
 
-    // ✅ Mes seleccionado
-    const [selectedMonth, setSelectedMonth] = useState(() => new Date());
+    const toggleHidden = () =>
+        setHidden((h) => {
+            localStorage.setItem(HIDE_KEY, h ? "0" : "1");
+            return !h;
+        });
 
-    const load = async () => {
-        if (!user?.uid) return;
-        setLoading(true);
-        try {
-            const data = await listMovements(user.uid);
-            setAll(data);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const monthItems = useMemo(() => filterMovementsByMonth(items, month), [items, month]);
+    const totals = useMemo(() => computeTotals(monthItems), [monthItems]);
+    const categories = useMemo(() => groupExpensesByCategory(monthItems), [monthItems]);
+    const { labels, balanceSeries } = useMemo(() => buildDailyBalanceSeries(monthItems, month), [monthItems, month]);
 
-    useEffect(() => {
-        load();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.uid]);
+    const expenseTotal = totals.expense;
+    const savingsRate = totals.income > 0 ? Math.round((totals.balance / totals.income) * 100) : null;
+    const lastFive = monthItems.slice(0, 5);
 
-    // ✅ Movimientos del mes seleccionado
-    const monthMovements = useMemo(
-        () => filterMovementsByMonth(all, selectedMonth),
-        [all, selectedMonth]
-    );
-
-    const totals = useMemo(() => computeTotals(monthMovements), [monthMovements]);
-
-    const categoryData = useMemo(
-        () => groupExpensesByCategory(monthMovements),
-        [monthMovements]
-    );
-
-    const { labels, balanceSeries } = useMemo(
-        () => buildDailyBalanceSeries(monthMovements, selectedMonth),
-        [monthMovements, selectedMonth]
-    );
-
-    const balanceStats = useMemo(() => {
-        if (!balanceSeries.length) {
-            return {
-                current: 0,
-                min: 0,
-                max: 0,
-            };
-        }
-
-        return {
-            current: balanceSeries[balanceSeries.length - 1],
-            min: Math.min(...balanceSeries),
-            max: Math.max(...balanceSeries),
-        };
-    }, [balanceSeries]);
-
-    // ✅ Últimos 5 pero del mes seleccionado
-    const last5 = useMemo(() => monthMovements.slice(0, 5), [monthMovements]);
-
-    const balanceOption = useMemo(
-        () => ({
-            tooltip: {
-                trigger: "axis",
-                formatter: (params) => {
-                    const point = params?.[0];
-                    if (!point) return "";
-                    return `Día ${point.axisValue}<br/>Saldo: ${formatARS(point.data)}`;
-                },
-                backgroundColor: "rgba(17,17,17,0.95)",
-                borderColor: "rgba(255,255,255,0.08)",
-                textStyle: {
-                    color: "#fff",
-                },
-            },
-            grid: {
-                left: 55,
-                right: 20,
-                top: 20,
-                bottom: 35,
-            },
-            xAxis: {
-                type: "category",
-                data: labels,
-                boundaryGap: false,
-                axisLine: {
-                    lineStyle: { color: "rgba(255,255,255,0.12)" },
-                },
-                axisLabel: {
-                    color: "rgba(255,255,255,0.55)",
-                },
-                axisTick: {
-                    show: false,
-                },
-            },
-            yAxis: {
-                type: "value",
-                axisLine: {
-                    show: false,
-                },
-                splitLine: {
-                    lineStyle: {
-                        color: "rgba(255,255,255,0.12)",
-                    },
-                },
-                axisLabel: {
-                    color: "rgba(255,255,255,0.55)",
-                    formatter: (value) =>
-                        new Intl.NumberFormat("es-AR", {
-                            maximumFractionDigits: 0,
-                        }).format(value),
-                },
-            },
-            series: [
-                {
-                    name: "Saldo",
-                    type: "line",
-                    smooth: true,
-                    data: balanceSeries,
-                    symbol: "circle",
-                    symbolSize: 7,
-                    lineStyle: {
-                        width: 3,
-                        color: "#5B7CFA",
-                    },
-                    itemStyle: {
-                        color: "#5B7CFA",
-                        borderColor: "#DCE5FF",
-                        borderWidth: 2,
-                    },
-                    areaStyle: {
-                        opacity: 0.18,
-                        color: "#5B7CFA",
-                    },
-                    markLine: {
-                        silent: true,
-                        symbol: "none",
-                        lineStyle: {
-                            color: "rgba(255,255,255,0.18)",
-                            type: "dashed",
-                        },
-                        data: [{ yAxis: 0 }],
-                    },
-                    emphasis: {
-                        focus: "series",
-                    },
-                },
-            ],
-        }),
-        [labels, balanceSeries]
-    );
-
-    const totalCategoryExpense = categoryData.reduce((acc, item) => acc + item.value, 0);
-
-    const donutColors = [
-        "#5B7CFA", // azul
-        "#B6D932", // verde lima
-        "#F5A147", // naranja
-        "#59608A", // gris azulado
-        "#9B7BFF", // violeta
-        "#30C7B5", // turquesa
-        "#FF6B6B", // rojo coral
-        "#FFD166", // amarillo
-        "#7ED957", // verde
-        "#FF9F1C", // naranja fuerte
-        "#A78BFA", // violeta claro
-        "#22C55E", // verde fuerte
-    ];
-
-    const donutOption = useMemo(
-        () => ({
-            color: donutColors,
-            tooltip: {
-                trigger: "item",
-                formatter: ({ name, value, percent }) =>
-                    `${name}<br/>${formatARS(value)} · ${percent}%`,
-            },
-            legend: {
-                show: false,
-            },
-            series: [
-                {
-                    name: "Gastos por categoría",
-                    type: "pie",
-                    radius: ["50%", "72%"],
-                    center: ["50%", "45%"],
-                    avoidLabelOverlap: true,
-                    itemStyle: {
-                        borderRadius: 10,
-                        borderColor: "#111",
-                        borderWidth: 2,
-                    },
-                    label: {
-                        show: false,
-                    },
-                    emphasis: {
-                        scale: true,
-                        label: {
-                            show: false,
-                        },
-                    },
-                    labelLine: {
-                        show: false,
-                    },
-                    data: categoryData,
-                },
-            ],
-        }),
-        [categoryData]
-    );
-
-    const savingValue = totals.income - totals.expense;
+    const money = (v) => (hidden ? "••••••" : formatARS(v));
+    const hero = splitAmount(totals.balance);
 
     return (
-        <div className="dash-page">
-            <header className="dash-header">
-                <div className="dash-title">
-                    <h2 className="dash-h2">DASHBOARD</h2>
-
-                    {/* ✅ Selector mes */}
-                    <div className="month-switch">
-                        <button
-                            className="month-arrow"
-                            onClick={() => setSelectedMonth((m) => addMonths(m, -1))}
-                            aria-label="Mes anterior"
-                            type="button"
-                        >
-                            ←
-                        </button>
-
-                        <div className="month-label">
-                            {formatMonth(selectedMonth)}
-                        </div>
-
-                        <button
-                            className="month-arrow"
-                            onClick={() => setSelectedMonth((m) => addMonths(m, 1))}
-                            aria-label="Mes siguiente"
-                            type="button"
-                        >
-                            →
-                        </button>
-
-                        <button
-                            className="month-today"
-                            type="button"
-                            onClick={() => setSelectedMonth(new Date())}
-                        >
-                            Hoy
-                        </button>
-                    </div>
+        <div className="dash">
+            <header className="page-head">
+                <div>
+                    <p className="page-kicker">Hola, {greetingName(user)}</p>
+                    <h1 className="page-title">Tu resumen</h1>
                 </div>
-
-                <button className="btn-ghost" onClick={load} disabled={loading}>
-                    {loading ? "Cargando..." : "Recargar"}
-                </button>
+                <MonthSwitch value={month} onChange={setMonth} />
             </header>
 
-            {loading ? (
-                <div className="dash-loading">
-                    <div className="loading-title">Cargando tu resumen…</div>
-                    <div className="loading-sub">Un segundo y lo tenés listo.</div>
+            {error && (
+                <div className="page-error">
+                    {error}{" "}
+                    <button type="button" className="link-btn" onClick={reload}>
+                        Reintentar
+                    </button>
                 </div>
-            ) : (
-                <>
-                    <section className="kpis">
-                        <KpiCard title="Saldo (mes)" value={formatARS(totals.balance)} variant="balance" />
-                        <KpiCard title="Ingresos (mes)" value={`+${formatARS(totals.income)}`} variant="income" />
-                        <KpiCard title="Gastos (mes)" value={`-${formatARS(totals.expense)}`} variant="expense" />
-                        <KpiCard
-                            title="Ahorro (mes)"
-                            value={formatARS(savingValue)}
-                            sub="Ingresos - Gastos"
-                            variant={savingValue >= 0 ? "income" : "expense"}
-                        />
-                    </section>
-
-                    <section className="dash-grid">
-                        <div className="glass-card">
-                            <div className="card-head">
-                                <div className="card-title">Saldo acumulado</div>
-                                <div className="card-sub">{formatMonth(selectedMonth)}</div>
-                            </div>
-
-                            <div className="balance-stats">
-                                <div className="balance-stat">
-                                    <span className="balance-stat-label">Saldo actual</span>
-                                    <span className="balance-stat-value">{formatARS(balanceStats.current)}</span>
-                                </div>
-
-                                <div className="balance-stat">
-                                    <span className="balance-stat-label">Pico más bajo</span>
-                                    <span className="balance-stat-value negative">{formatARS(balanceStats.min)}</span>
-                                </div>
-
-                                <div className="balance-stat">
-                                    <span className="balance-stat-label">Pico más alto</span>
-                                    <span className="balance-stat-value positive">{formatARS(balanceStats.max)}</span>
-                                </div>
-                            </div>
-
-                            <ReactECharts option={balanceOption} style={{ height: 320 }} />
-                        </div>
-
-                        <div className="glass-card">
-                            <div className="card-head">
-                                <div className="card-title">Gastos por categoría</div>
-                                <div className="card-sub">{formatMonth(selectedMonth)}</div>
-                            </div>
-
-                            {categoryData.length === 0 ? (
-                                <div className="empty-mini">Todavía no hay gastos este mes.</div>
-                            ) : (
-                                <>
-                                    <ReactECharts option={donutOption} style={{ height: 320 }} />
-
-                                    <div className="category-summary">
-                                        {categoryData.map((item, index) => {
-                                            const percent = totalCategoryExpense
-                                                ? ((item.value / totalCategoryExpense) * 100).toFixed(0)
-                                                : 0;
-
-                                            const color = donutColors[index % donutColors.length];
-
-                                            return (
-                                                <div key={item.name} className="category-row">
-                                                    <div className="category-left">
-                                                        <span
-                                                            className="category-dot"
-                                                            style={{ backgroundColor: color }}
-                                                        />
-                                                        <span className="category-name">{item.name}</span>
-                                                    </div>
-
-                                                    <div className="category-right">
-                                                        <span className="category-value">{formatARS(item.value)}</span>
-                                                        <span
-                                                            className="category-percent"
-                                                            style={{ color }}
-                                                        >
-                                                            {percent}%
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    </section>
-
-                    <section className="glass-card">
-                        <div className="last-head">
-                            <div>
-                                <div className="card-title">Últimos movimientos</div>
-                                <div className="card-sub">{formatMonth(selectedMonth)}</div>
-                            </div>
-
-                            <Link to="/movimientos" className="link-more">
-                                Ver todos →
-                            </Link>
-                        </div>
-
-                        {last5.length === 0 ? (
-                            <div className="empty-mini">No hay movimientos en este mes.</div>
-                        ) : (
-                            <div className="last-list">
-                                {last5.map((m) => {
-                                    const isExpense = m.type === "expense";
-                                    return (
-                                        <article key={m.id} className="last-item">
-                                            <div className={`mov-dot ${isExpense ? "expense" : "income"}`} />
-
-                                            <div className="last-main">
-                                                <div className="last-line1">
-                                                    <span className="last-cat">{m.category || "Sin categoría"}</span>
-                                                    <span className="last-date">· {formatDate(m.date)}</span>
-                                                </div>
-                                                {m.note ? <div className="last-note">{m.note}</div> : null}
-                                            </div>
-
-                                            <div className={`last-amount ${isExpense ? "expense" : "income"}`}>
-                                                {isExpense ? "-" : "+"}
-                                                {formatARS(m.amount || 0)}
-                                            </div>
-                                        </article>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </section>
-                </>
             )}
+
+            {/* ---------- Saldo ---------- */}
+            <section className="hero" aria-label="Saldo del mes">
+                <div className="hero-top">
+                    <span className="hero-label">Saldo de {formatMonth(month).toLowerCase()}</span>
+                    <button
+                        type="button"
+                        className="hero-eye"
+                        onClick={toggleHidden}
+                        aria-pressed={hidden}
+                        aria-label={hidden ? "Mostrar montos" : "Ocultar montos"}
+                    >
+                        <Icon name={hidden ? "eyeOff" : "eye"} size={18} />
+                    </button>
+                </div>
+
+                {loading ? (
+                    <div className="skeleton hero-skeleton" />
+                ) : (
+                    <div className="hero-amount num" aria-label={formatARS(totals.balance)}>
+                        {hidden ? (
+                            "$ ••••••"
+                        ) : (
+                            <>
+                                <span className="hero-cur">$</span>
+                                {hero.sign}
+                                {hero.integer}
+                                <span className="hero-cents">{hero.decimals}</span>
+                            </>
+                        )}
+                    </div>
+                )}
+
+                <div className="hero-split">
+                    <div className="flow in">
+                        <span className="flow-icon">
+                            <Icon name="arrowDown" size={16} />
+                        </span>
+                        <div>
+                            <div className="flow-label">Ingresos</div>
+                            <div className="flow-value num">{loading ? "—" : money(totals.income)}</div>
+                        </div>
+                    </div>
+                    <div className="flow out">
+                        <span className="flow-icon">
+                            <Icon name="arrowUp" size={16} />
+                        </span>
+                        <div>
+                            <div className="flow-label">Gastos</div>
+                            <div className="flow-value num">{loading ? "—" : money(totals.expense)}</div>
+                        </div>
+                    </div>
+                    {savingsRate !== null && !loading && (
+                        <div className={`hero-saving ${savingsRate >= 0 ? "pos" : "neg"}`}>
+                            {savingsRate >= 0 ? `Ahorraste el ${savingsRate}% de tus ingresos` : "Gastaste más de lo que ingresó"}
+                        </div>
+                    )}
+                </div>
+            </section>
+
+            {/* ---------- Acciones rápidas ---------- */}
+            <nav className="quick" aria-label="Acciones rápidas">
+                <Link to="/nuevo?type=income" className="quick-item">
+                    <span className="quick-dot accent">
+                        <Icon name="arrowDown" />
+                    </span>
+                    Ingreso
+                </Link>
+                <Link to="/nuevo?type=expense" className="quick-item">
+                    <span className="quick-dot">
+                        <Icon name="arrowUp" />
+                    </span>
+                    Gasto
+                </Link>
+                <Link to="/movimientos" className="quick-item">
+                    <span className="quick-dot">
+                        <Icon name="list" />
+                    </span>
+                    Historial
+                </Link>
+                <button type="button" className="quick-item" onClick={reload} disabled={loading}>
+                    <span className="quick-dot">
+                        <Icon name="refresh" />
+                    </span>
+                    {loading ? "Cargando" : "Actualizar"}
+                </button>
+            </nav>
+
+            {/* ---------- Gráficos ---------- */}
+            <section className="dash-grid">
+                <div className="card">
+                    <div className="card-head">
+                        <h2 className="card-title">Saldo acumulado</h2>
+                        <span className="card-sub">{formatMonth(month)}</span>
+                    </div>
+                    {loading ? (
+                        <ChartFallback height={280} />
+                    ) : (
+                        <Suspense fallback={<ChartFallback height={280} />}>
+                            <BalanceChart labels={labels} series={balanceSeries} />
+                        </Suspense>
+                    )}
+                </div>
+
+                <div className="card">
+                    <div className="card-head">
+                        <h2 className="card-title">Gastos por categoría</h2>
+                        <span className="card-sub">{formatMonth(month)}</span>
+                    </div>
+
+                    {loading ? (
+                        <ChartFallback height={280} />
+                    ) : categories.length === 0 ? (
+                        <div className="empty">
+                            <strong>Sin gastos este mes</strong>
+                            <span>Cuando cargues uno, vas a ver cómo se reparte.</span>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="donut">
+                                <Suspense fallback={<ChartFallback height={200} />}>
+                                    <DonutChart data={categories} height={200} />
+                                </Suspense>
+                                <div className="donut-center">
+                                    <span className="donut-label">Total</span>
+                                    <span className="donut-total num">{money(expenseTotal)}</span>
+                                </div>
+                            </div>
+
+                            <ul className="legend">
+                                {categories.slice(0, 6).map((c, i) => (
+                                    <li key={c.name} className="legend-row">
+                                        <span className="legend-dot" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
+                                        <span className="legend-name">{c.name}</span>
+                                        <span className="legend-val num">{money(c.value)}</span>
+                                        <span className="legend-pct">{Math.round((c.value / expenseTotal) * 100)}%</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    )}
+                </div>
+            </section>
+
+            <PlanSummary monthItems={monthItems} mask={hidden} />
+
+            {/* ---------- Últimos movimientos ---------- */}
+            <section className="card">
+                <div className="card-head">
+                    <h2 className="card-title">Últimos movimientos</h2>
+                    <Link to="/movimientos" className="link-btn">
+                        Ver todos
+                    </Link>
+                </div>
+
+                {loading ? (
+                    <div className="tx-skeletons">
+                        {[0, 1, 2].map((i) => (
+                            <div key={i} className="skeleton" style={{ height: 56 }} />
+                        ))}
+                    </div>
+                ) : lastFive.length === 0 ? (
+                    <div className="empty">
+                        <strong>No hay movimientos en {formatMonth(month).toLowerCase()}</strong>
+                        <Link to="/nuevo" className="btn btn-primary" style={{ marginTop: 10 }}>
+                            Cargar el primero
+                        </Link>
+                    </div>
+                ) : (
+                    <div>
+                        {lastFive.map((m) => (
+                            <MovementRow key={m.id} movement={m} mask={hidden} />
+                        ))}
+                    </div>
+                )}
+            </section>
         </div>
     );
 }

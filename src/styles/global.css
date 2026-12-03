@@ -1,15 +1,347 @@
-@import url('https://fonts.googleapis.com/css2?family=Alumni+Sans+Pinstripe:ital@0;1&family=League+Spartan:wght@100..900&family=Lexend+Deca:wght@100..900&family=Libre+Baskerville:ital,wght@0,400..700;1,400..700&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+/* ==========================================================
+   FM Wallet — design tokens + primitives compartidas
+   Paleta: negros cálidos, rojos/vino, violetas, verdes, blancos y grises.
+   ========================================================== */
+
+:root {
+    /* Superficies */
+    --ink: #0a0709;
+    --surface: #130d10;
+    --surface-2: #1b1317;
+    --surface-3: #251a1f;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+
+    /* Marca */
+    --crimson: #e5254a;
+    --crimson-hi: #ff4d6d;
+    --wine: #5a1224;
+    --wine-deep: #2a0a14;
+    --violet: #8b5cf6;
+    --violet-soft: #c4b5fd;
+
+    /* Semánticos */
+    --income: #34d399;
+    --income-bg: rgba(52, 211, 153, 0.12);
+    --expense: #ff6b81;
+    --expense-bg: rgba(255, 107, 129, 0.12);
+
+    /* Texto */
+    --text: #f6f2f3;
+    --text-2: #b3a9ad;
+    --text-3: #92888d;
+
+    /* Forma */
+    --r-sm: 12px;
+    --r-md: 18px;
+    --r-lg: 26px;
+    --r-pill: 999px;
+
+    --font-display: "Sora", system-ui, sans-serif;
+    --font-body: "Figtree", system-ui, sans-serif;
+
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
+}
 
 body {
     margin: 0;
-    box-sizing: border-box;
-    background-color: #1f1f1f;
-    font-family: "Montserrat", sans-serif;
-    font-optical-sizing: auto;
-    font-style: normal;
-    color: white;
+    min-height: 100vh;
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+    margin: 0;
+}
+
+button,
+input,
+select {
+    font: inherit;
+    color: inherit;
 }
 
 button {
     cursor: pointer;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.num {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+
+:focus-visible {
+    outline: 2px solid var(--violet-soft);
+    outline-offset: 2px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---------- Superficie base ---------- */
+.card {
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 22px;
+}
+
+.card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.card-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.card-sub {
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+/* ---------- Botones ---------- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    font-weight: 600;
+    font-size: 14px;
+    transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.15s var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+    background: var(--surface-3);
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: linear-gradient(180deg, var(--crimson-hi), var(--crimson));
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 8px 24px -8px rgba(229, 37, 74, 0.7);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ff6580, #ee2d52);
+}
+
+.btn-danger {
+    color: var(--expense);
+    border-color: rgba(255, 107, 129, 0.35);
+    background: var(--expense-bg);
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: rgba(255, 107, 129, 0.2);
+}
+
+.btn-icon {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+}
+
+/* ---------- Formularios ---------- */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+}
+
+.input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.input::placeholder {
+    color: var(--text-3);
+}
+
+.input:focus {
+    border-color: var(--violet-soft);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+}
+
+/* ---------- Estados ---------- */
+.skeleton {
+    border-radius: var(--r-sm);
+    background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+.empty {
+    display: grid;
+    place-items: center;
+    gap: 6px;
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--text-2);
+}
+
+.empty strong {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-weight: 600;
+}
+
+.form-error,
+.page-error {
+    padding: 12px 14px;
+    border-radius: var(--r-sm);
+    background: var(--expense-bg);
+    border: 1px solid rgba(255, 107, 129, 0.3);
+    color: var(--expense);
+    font-size: 14px;
+}
+
+.pos {
+    color: var(--income);
+}
+
+.neg {
+    color: var(--expense);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}
+
+/* ---------- Encabezado de página ---------- */
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.page-kicker {
+    font-size: 14px;
+    color: var(--text-2);
+}
+
+.page-title {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 5vw, 34px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+}
+
+.link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--crimson-hi);
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.link-btn:hover {
+    text-decoration: underline;
+}
+
+/* ---------- Selector segmentado ---------- */
+.segment {
+    display: inline-grid;
+    grid-auto-flow: column;
+    justify-self: start;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.segment button {
+    min-height: 36px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--text-2);
+    font-weight: 600;
+    font-size: 14px;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.segment button.on {
+    background: var(--surface-3);
+    color: var(--text);
 }

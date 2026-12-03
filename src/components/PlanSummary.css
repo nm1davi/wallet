@@ -1,0 +1,67 @@
+.plan-sum {
+    display: grid;
+    gap: 20px;
+}
+
+.ps-list {
+    display: grid;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ps-item {
+    display: grid;
+    gap: 8px;
+}
+
+.ps-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ps-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ps-name svg {
+    flex: none;
+    color: var(--text-3);
+}
+
+.ps-state {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ps-state.ok {
+    color: var(--income);
+}
+
+.ps-state.warn,
+.ps-state.violet {
+    color: var(--violet-soft);
+}
+
+.ps-state.over {
+    color: var(--expense);
+}
+
+.ps-meta {
+    font-size: 13px;
+    color: var(--text-3);
+}
+
+@media (min-width: 900px) {
+    .plan-sum {
+        grid-template-columns: 1fr 1fr;
+    }
+}
